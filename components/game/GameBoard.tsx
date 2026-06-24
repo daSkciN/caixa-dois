@@ -1,146 +1,259 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import type { GameState, ActionType, CharacterName } from '@/lib/game/types'
-import { PlayerPanel } from './PlayerPanel'
-import { ActionBar } from './ActionBar'
-import { PendingPanel } from './PendingPanel'
-import { GameLog } from './GameLog'
+import { useState } from "react";
+import type { GameState, ActionType, CharacterName } from "@/lib/game/types";
+import { PlayerPanel } from "./PlayerPanel";
+import { ActionBar } from "./ActionBar";
+import { PendingPanel } from "./PendingPanel";
+import { GameLog } from "./GameLog";
+import { CharacterCard } from "./CharacterCard";
 
 interface GameBoardProps {
-  state: GameState
-  myPlayerId: string
-  onAction: (action: ActionType, targetId?: string) => void
-  onResponse: (response: 'aceitar' | 'contestar' | 'bloquear', blockCharacter?: CharacterName) => void
-  onBlockResponse: (response: 'aceitar_bloqueio' | 'contestar_bloqueio', cardIndex?: number) => void
-  onExchange: (kept: [CharacterName, CharacterName]) => void
-  onReveal: (cardIndex: number) => void
+  state: GameState;
+  myPlayerId: string;
+  onAction: (action: ActionType, targetId?: string) => void;
+  onResponse: (
+    response: "aceitar" | "contestar" | "bloquear",
+    blockCharacter?: CharacterName,
+  ) => void;
+  onBlockResponse: (
+    response: "aceitar_bloqueio" | "contestar_bloqueio",
+    cardIndex?: number,
+  ) => void;
+  onExchange: (kept: [CharacterName, CharacterName]) => void;
+  onReveal: (cardIndex: number) => void;
 }
 
 export function GameBoard({
-  state, myPlayerId, onAction, onResponse, onBlockResponse, onExchange, onReveal,
+  state,
+  myPlayerId,
+  onAction,
+  onResponse,
+  onBlockResponse,
+  onExchange,
+  onReveal,
 }: GameBoardProps) {
-  const [targetId, setTargetId] = useState<string | null>(null)
-  const [showLog, setShowLog] = useState(false)
+  const [targetId, setTargetId] = useState<string | null>(null);
+  const [showLog, setShowLog] = useState(false);
 
-  const myPlayer = state.players.find((p) => p.id === myPlayerId)
-  const currentPlayer = state.players[state.currentTurn]
-  const isMyTurn = currentPlayer?.id === myPlayerId
-  const alivePlayers = state.players.filter((p) => p.alive)
+  const myPlayer = state.players.find((p) => p.id === myPlayerId);
+  const opponents = state.players.filter((p) => p.id !== myPlayerId);
+  const currentPlayer = state.players[state.currentTurn];
+  const isMyTurn = currentPlayer?.id === myPlayerId;
+  const alivePlayers = state.players.filter((p) => p.alive);
 
-  // Vitória
-  if (state.status === 'finished') {
-    const winner = state.players.find((p) => p.id === state.winner)
-    const iWon = state.winner === myPlayerId
+  // Tela de fim de jogo
+  if (state.status === "finished") {
+    const winner = state.players.find((p) => p.id === state.winner);
+    const iWon = state.winner === myPlayerId;
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4 py-12 gap-6 text-center">
-        <h1 className="font-heading text-6xl md:text-8xl leading-none">
-          {iWon ? (
-            <><span className="text-primary">VOCÊ</span><br /><span className="text-foreground">GANHOU!</span></>
-          ) : (
-            <><span className="text-muted-foreground">FIM DE</span><br /><span className="text-foreground">JOGO</span></>
-          )}
-        </h1>
-        {!iWon && winner && (
-          <p className="font-sans text-muted-foreground text-lg">
-            <span className="text-primary font-semibold">{winner.nickname}</span> dominou a família.
-          </p>
-        )}
-        <div className="flex gap-3">
-          <a href="/" className="bg-muted border border-border text-foreground font-heading text-xl px-6 py-3 rounded hover:bg-muted/70 transition-colors">
-            INÍCIO
-          </a>
-          <a href="/jogar" className="bg-primary text-primary-foreground font-heading text-xl px-6 py-3 rounded hover:bg-primary/90 transition-colors">
-            NOVA PARTIDA
-          </a>
-        </div>
-        {/* Resumo do log */}
-        <div className="w-full max-w-md bg-card border border-border rounded-lg p-4 text-left max-h-64 overflow-y-auto">
-          <GameLog log={state.log} players={state.players} />
+      <div className="min-h-screen bg-background flex flex-col">
+        <div className="min-h-screen bg-background">
+          <div className="max-w-7xl mx-auto flex flex-col min-h-screen">
+            <div>
+              {iWon ? (
+                <div className="flex flex-col items-center gap-2">
+                  <span className="font-heading text-2xl text-muted-foreground tracking-widest">
+                    VOCÊ
+                  </span>
+                  <span className="font-heading text-8xl text-primary leading-none">
+                    GANHOU!
+                  </span>
+                  <p className="font-sans text-muted-foreground mt-2">
+                    A família está nas suas mãos.
+                  </p>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-2">
+                  <span className="font-heading text-4xl text-muted-foreground leading-none">
+                    FIM DE JOGO
+                  </span>
+                  {winner && (
+                    <p className="font-sans text-muted-foreground">
+                      <span className="text-primary font-semibold text-lg">
+                        {winner.nickname}
+                      </span>{" "}
+                      dominou a família.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="flex gap-3">
+              <a
+                href="/jogar"
+                className="bg-primary text-primary-foreground font-heading text-xl px-8 py-3 rounded-lg hover:bg-primary/90 transition-colors"
+              >
+                NOVA PARTIDA
+              </a>
+              <a
+                href="/"
+                className="bg-muted border border-border text-foreground font-heading text-xl px-8 py-3 rounded-lg hover:bg-muted/70 transition-colors"
+              >
+                INÍCIO
+              </a>
+            </div>
+            <div className="w-full max-w-md bg-card border border-border rounded-lg p-4 text-left max-h-64 overflow-y-auto">
+              <GameLog log={state.log} players={state.players} />
+            </div>
+          </div>
         </div>
       </div>
-    )
+    );
   }
 
+  // Layout: h-screen fixo em 3 zonas verticais que preenchem a tela toda
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
-      <header className="border-b border-border px-4 py-2 flex items-center justify-between shrink-0">
+    <div className="h-screen bg-background flex flex-col overflow-hidden">
+      {/* ─── Header ─── */}
+      <header className="border-b border-border px-6 py-2 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
-          <span className="font-heading text-xl text-foreground">CAIXA <span className="text-primary">DOIS</span></span>
-          <span className="font-sans text-xs text-muted-foreground">Turno {state.turnNumber}</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="font-sans text-xs text-muted-foreground">
-            {alivePlayers.length} vivos
-          </span>
-          <button
-            onClick={() => setShowLog((v) => !v)}
-            className="font-sans text-xs text-muted-foreground hover:text-foreground transition-colors border border-border rounded px-2 py-1"
+          <a
+            href="/"
+            className="font-heading text-xl text-foreground leading-none"
           >
-            {showLog ? 'Ocultar log' : 'Ver log'}
-          </button>
+            CAIXA <span className="text-primary">DOIS</span>
+          </a>
+          <span className="w-px h-4 bg-border" />
+          <span className="font-sans text-xs text-muted-foreground">
+            Turno {state.turnNumber}
+          </span>
+          <span className="font-sans text-xs text-muted-foreground">
+            &bull; {alivePlayers.length} vivos
+          </span>
         </div>
+        <button
+          onClick={() => setShowLog((v) => !v)}
+          className="font-sans text-xs text-muted-foreground hover:text-foreground transition-colors border border-border rounded px-2.5 py-1"
+        >
+          {showLog ? "Ocultar log" : "Log"}
+        </button>
       </header>
 
-      <div className="flex flex-1 overflow-hidden">
-        {/* Área principal */}
-        <main className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
-          {/* Jogadores oponentes */}
-          <section className="grid grid-cols-2 md:grid-cols-3 gap-2">
-            {state.players
-              .filter((p) => p.id !== myPlayerId)
-              .map((player) => (
-                <PlayerPanel
-                  key={player.id}
-                  player={player}
-                  isMe={false}
-                  isCurrentTurn={currentPlayer?.id === player.id}
-                  isTarget={targetId === player.id}
-                  selectAsTarget={
-                    isMyTurn && player.alive && !state.pending
-                      ? () => setTargetId(targetId === player.id ? null : player.id)
-                      : undefined
-                  }
-                />
-              ))}
-          </section>
+      {/* Log deslizante */}
+      {showLog && (
+        <div className="border-b border-border bg-card px-6 py-3 max-h-40 overflow-y-auto shrink-0">
+          <GameLog log={state.log} players={state.players} />
+        </div>
+      )}
 
-          {/* Ação pendente / respostas */}
-          {state.pending && myPlayer && (
-            <PendingPanel
-              state={state}
-              myPlayer={myPlayer}
-              onResponse={onResponse}
-              onBlockResponse={onBlockResponse}
-              onReveal={onReveal}
-              onExchange={onExchange}
+      {/* ─── Zona 1: Oponentes ─── */}
+      <section className="shrink-0 px-6 pt-5 pb-4">
+        <p className="font-sans text-[10px] text-muted-foreground uppercase tracking-widest mb-2">
+          Oponentes
+        </p>
+        <div
+          className={`grid gap-2 ${
+            opponents.length <= 2
+              ? "grid-cols-2"
+              : opponents.length <= 3
+                ? "grid-cols-3"
+                : opponents.length <= 4
+                  ? "grid-cols-4"
+                  : "grid-cols-5"
+          }`}
+        >
+          {opponents.map((player) => (
+            <PlayerPanel
+              key={player.id}
+              player={player}
+              isMe={false}
+              isCurrentTurn={currentPlayer?.id === player.id}
+              isTarget={targetId === player.id}
+              selectAsTarget={
+                isMyTurn && player.alive && !state.pending
+                  ? () => setTargetId(targetId === player.id ? null : player.id)
+                  : undefined
+              }
             />
-          )}
+          ))}
+        </div>
+      </section>
 
-          {/* Mensagem de vez */}
-          {!isMyTurn && !state.pending && (
-            <div className="bg-muted/30 border border-border rounded-lg px-4 py-3">
-              <p className="font-sans text-sm text-muted-foreground">
-                Aguardando a vez de <span className="text-foreground font-semibold">{currentPlayer?.nickname}</span>...
-              </p>
-            </div>
-          )}
+      <div className="mx-4 border-t border-dashed border-border shrink-0" />
 
-          {/* Minha área */}
-          {myPlayer && (
-            <section className="flex flex-col gap-2">
-              {/* Minha mão */}
-              <PlayerPanel
-                player={myPlayer}
-                isMe={true}
-                isCurrentTurn={isMyTurn}
-              />
+      {/* ─── Zona 2: Centro — ocupa o espaço restante ─── */}
+      <section className="flex-1 min-h-0 overflow-y-auto px-4 py-3 flex flex-col justify-center">
+        {state.pending && myPlayer ? (
+          <PendingPanel
+            state={state}
+            myPlayer={myPlayer}
+            onResponse={onResponse}
+            onBlockResponse={onBlockResponse}
+            onReveal={onReveal}
+            onExchange={onExchange}
+          />
+        ) : !isMyTurn ? (
+          <div className="bg-muted/20 border border-border rounded-xl px-5 py-4 flex items-center gap-3">
+            <span className="size-2.5 rounded-full bg-muted-foreground animate-pulse shrink-0" />
+            <p className="font-sans text-sm text-muted-foreground">
+              Vez de{" "}
+              <span className="text-foreground font-semibold">
+                {currentPlayer?.nickname}
+              </span>
+              ...
+            </p>
+          </div>
+        ) : (
+          <div className="bg-muted/10 border border-primary/20 rounded-xl px-5 py-4 flex items-center gap-3">
+            <span className="size-2.5 rounded-full bg-primary animate-pulse shrink-0" />
+            <p className="font-sans text-sm text-primary font-semibold">
+              Sua vez — escolha uma ação abaixo
+            </p>
+          </div>
+        )}
+      </section>
 
-              {/* Minhas ações */}
+      <div className="mx-4 border-t border-border shrink-0" />
+
+      {/* ─── Zona 3: Minha área — fixada na base ─── */}
+      {myPlayer && (
+        <section className="shrink-0 px-6 pt-5 pb-4 flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <p className="font-sans text-[10px] text-muted-foreground uppercase tracking-widest">
+              Você
+            </p>
+            {!myPlayer.alive && (
+              <span className="font-heading text-sm text-destructive tracking-widest">
+                ELIMINADO
+              </span>
+            )}
+          </div>
+
+          <section className="shrink-0 px-4 pt-3 pb-4">
+            <div className="flex gap-4 items-start">
+              {/* Área do jogador */}
+              <div className="w-80 shrink-0 bg-card border border-border rounded-xl p-3">
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <span className="font-heading text-xl text-foreground">
+                      {myPlayer.nickname}
+                    </span>
+
+                    <div className="flex items-center gap-2 mt-1">
+                      <span>💰</span>
+                      <span className="font-heading text-2xl text-accent">
+                        {myPlayer.coins}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex gap-2 justify-center">
+                  {myPlayer.cards.map((card, i) => (
+                    <CharacterCard
+                      key={i}
+                      character={card.character}
+                      revealed={card.revealed}
+                      hidden={false}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Ações */}
               {isMyTurn && !state.pending && myPlayer.alive && (
-                <div className="bg-card border border-primary/30 rounded-lg p-3">
-                  <p className="font-sans text-xs text-primary uppercase tracking-widest mb-2">Sua vez — escolha uma ação:</p>
+                <div className="flex-1 bg-card border border-primary/30 rounded-xl p-3">
                   <ActionBar
                     myPlayer={myPlayer}
                     state={state}
@@ -150,24 +263,10 @@ export function GameBoard({
                   />
                 </div>
               )}
-            </section>
-          )}
-        </main>
-
-        {/* Log lateral */}
-        {showLog && (
-          <aside className="w-56 border-l border-border p-3 hidden md:flex flex-col">
-            <GameLog log={state.log} players={state.players} />
-          </aside>
-        )}
-      </div>
-
-      {/* Log mobile (baixo) */}
-      {showLog && (
-        <div className="md:hidden border-t border-border p-3 h-40 flex flex-col">
-          <GameLog log={state.log} players={state.players} />
-        </div>
+            </div>
+          </section>
+        </section>
       )}
     </div>
-  )
+  );
 }

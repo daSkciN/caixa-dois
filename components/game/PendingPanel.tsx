@@ -13,12 +13,17 @@ interface PendingPanelProps {
 }
 
 const CHARACTER_LABELS: Record<CharacterName, string> = {
-  chefao: 'Chefão', matador: 'Matador', policial: 'Policial', laranja: 'Laranja', politico: 'Político',
+  chefao: 'Chefao', matador: 'Matador', policial: 'Policial', laranja: 'Laranja', politico: 'Politico',
 }
 
 const ACTION_LABELS: Record<string, string> = {
   renda: 'Renda', ajuda: 'Ajuda Externa', golpe: 'Golpe', taxar: 'Taxar',
   assassinar: 'Assassinar', roubar: 'Roubar', trocar: 'Trocar Cartas',
+}
+
+const ACTION_ICONS: Record<string, string> = {
+  renda: '💵', ajuda: '🏦', golpe: '💣', taxar: '🎩',
+  assassinar: '🗡️', roubar: '🔫', trocar: '🃏',
 }
 
 export function PendingPanel({ state, myPlayer, onResponse, onBlockResponse, onReveal, onExchange }: PendingPanelProps) {
@@ -33,28 +38,28 @@ export function PendingPanel({ state, myPlayer, onResponse, onBlockResponse, onR
   const isTarget = myPlayer.id === pending.targetId
   const alreadyResponded = pending.responses?.[myPlayer.id] !== null && pending.responses?.[myPlayer.id] !== undefined
 
-  // Revelação de carta
+  // ── Revelação de carta ──
   if (pending.type === 'waiting_reveal' && pending.revealPlayerId === myPlayer.id) {
     const hiddenCards = myPlayer.cards.map((c, i) => ({ ...c, i })).filter((c) => !c.revealed)
     return (
-      <div className="bg-destructive/10 border border-destructive rounded-lg p-4 flex flex-col gap-3">
-        <p className="font-heading text-xl text-destructive">Você perdeu uma influência!</p>
-        <p className="font-sans text-sm text-muted-foreground">Escolha qual carta revelar:</p>
+      <div className="bg-destructive/10 border border-destructive rounded-xl p-4 flex flex-col gap-3">
+        <div>
+          <p className="font-heading text-xl text-destructive leading-none">Voce perdeu uma influencia!</p>
+          <p className="font-sans text-xs text-muted-foreground mt-1">Escolha qual carta revelar:</p>
+        </div>
         <div className="flex gap-3">
           {hiddenCards.map(({ character, i }) => (
-            <button key={i} onClick={() => onReveal(i)}>
-              <CharacterCard character={character} onClick={() => onReveal(i)} />
-            </button>
+            <CharacterCard key={i} character={character} onClick={() => onReveal(i)} />
           ))}
         </div>
       </div>
     )
   }
 
-  // Troca de cartas (Laranja)
+  // ── Troca de cartas (Laranja) ──
   if (pending.type === 'waiting_exchange' && isActor) {
     const options = pending.exchangeOptions ?? []
-    const selectCard = (char: CharacterName) => {
+    const toggleCard = (char: CharacterName) => {
       setSelectedExchange((prev) => {
         if (prev.includes(char)) return prev.filter((c) => c !== char)
         if (prev.length >= 2) return [prev[1], char]
@@ -62,22 +67,27 @@ export function PendingPanel({ state, myPlayer, onResponse, onBlockResponse, onR
       })
     }
     return (
-      <div className="bg-card border border-primary rounded-lg p-4 flex flex-col gap-3">
-        <p className="font-heading text-xl text-primary">Escolha 2 cartas para manter:</p>
-        <div className="flex flex-wrap gap-3">
+      <div className="bg-card border border-primary rounded-xl p-4 flex flex-col gap-3">
+        <div>
+          <p className="font-heading text-xl text-primary leading-none">🃏 Escolha 2 cartas para manter:</p>
+          <p className="font-sans text-xs text-muted-foreground mt-1">
+            Selecionadas: {selectedExchange.length}/2
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
           {options.map((char, i) => (
             <CharacterCard
               key={i}
               character={char}
               selected={selectedExchange.includes(char)}
-              onClick={() => selectCard(char)}
+              onClick={() => toggleCard(char)}
             />
           ))}
         </div>
         <button
           disabled={selectedExchange.length !== 2}
           onClick={() => onExchange(selectedExchange as [CharacterName, CharacterName])}
-          className="bg-primary text-primary-foreground font-heading text-xl py-2 px-6 rounded disabled:opacity-40 self-start"
+          className="bg-primary text-primary-foreground font-heading text-lg py-2.5 px-6 rounded-lg disabled:opacity-40 self-start transition-all active:scale-[0.98]"
         >
           CONFIRMAR TROCA
         </button>
@@ -85,104 +95,127 @@ export function PendingPanel({ state, myPlayer, onResponse, onBlockResponse, onR
     )
   }
 
-  // Aguardando resposta ao bloqueio (só o ator responde)
+  // ── Aguardando resposta ao bloqueio ──
   if (pending.type === 'waiting_block_response') {
     const blocker = state.players.find((p) => p.id === pending.blockerId)
     if (isActor && !alreadyResponded) {
       return (
-        <div className="bg-card border border-accent rounded-lg p-4 flex flex-col gap-3">
-          <p className="font-heading text-xl text-accent">
-            {blocker?.nickname} bloqueou sua ação com{' '}
-            <span className="text-primary">{pending.blockerCharacter ? CHARACTER_LABELS[pending.blockerCharacter] : '?'}</span>!
-          </p>
-          <div className="flex gap-3">
+        <div className="bg-card border border-accent rounded-xl p-4 flex flex-col gap-3">
+          <div>
+            <p className="font-heading text-xl text-accent leading-none">
+              {blocker?.nickname} bloqueou!
+            </p>
+            <p className="font-sans text-xs text-muted-foreground mt-1">
+              Com {pending.blockerCharacter ? CHARACTER_LABELS[pending.blockerCharacter] : '?'}. O que voce faz?
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => onBlockResponse('aceitar_bloqueio')}
-              className="flex-1 bg-muted hover:bg-muted/70 border border-border text-foreground font-heading text-lg py-2 rounded"
+              className="bg-muted hover:bg-muted/70 border border-border text-foreground font-heading text-lg py-3 rounded-lg transition-all active:scale-[0.98]"
             >
               ACEITAR
             </button>
             <button
               onClick={() => onBlockResponse('contestar_bloqueio')}
-              className="flex-1 bg-destructive/20 hover:bg-destructive/30 border border-destructive text-destructive font-heading text-lg py-2 rounded"
+              className="bg-destructive/10 hover:bg-destructive/20 border border-destructive text-destructive font-heading text-lg py-3 rounded-lg transition-all active:scale-[0.98]"
             >
-              CONTESTAR BLOQUEIO
+              CONTESTAR
             </button>
           </div>
         </div>
       )
     }
+    const blocker2 = state.players.find((p) => p.id === pending.blockerId)
     return (
-      <div className="bg-card border border-border rounded-lg p-4">
+      <div className="bg-muted/20 border border-border rounded-xl px-4 py-3 flex items-center gap-2">
+        <span className="size-2 rounded-full bg-muted-foreground animate-pulse shrink-0" />
         <p className="font-sans text-sm text-muted-foreground">
-          {isActor ? 'Aguarde...' : `Aguardando ${actor?.nickname} responder ao bloqueio de ${blocker?.nickname}...`}
+          {isActor
+            ? 'Aguarde...'
+            : `${actor?.nickname} esta respondendo ao bloqueio de ${blocker2?.nickname}...`}
         </p>
       </div>
     )
   }
 
-  // Aguardando resposta à ação
+  // ── Aguardando resposta à ação ──
   if (pending.type === 'waiting_responses') {
     const myResponse = pending.responses?.[myPlayer.id]
     const blockOptions = BLOCK_MAP[pending.action] ?? []
+    const actionLabel = ACTION_LABELS[pending.action] ?? pending.action
+    const actionIcon = ACTION_ICONS[pending.action] ?? '🎴'
 
+    // Sou o ator — aguardando respostas
     if (isActor) {
-      const otherResponses = Object.entries(pending.responses ?? {})
-      const waiting = otherResponses.filter(([, r]) => r === null).length
+      const waiting = Object.values(pending.responses ?? {}).filter((r) => r === null).length
       return (
-        <div className="bg-card border border-primary/40 rounded-lg p-4">
-          <p className="font-sans text-sm text-muted-foreground">
-            Sua ação <span className="text-primary font-semibold">{ACTION_LABELS[pending.action]}</span> está aguardando resposta...{' '}
-            <span className="text-muted-foreground">({waiting} jogador{waiting !== 1 ? 'es' : ''} ainda não responderam)</span>
-          </p>
-        </div>
-      )
-    }
-
-    if (!isActor && !alreadyResponded && myResponse === null) {
-      return (
-        <div className="bg-card border border-accent rounded-lg p-4 flex flex-col gap-3">
-          <p className="font-heading text-xl text-accent">
-            {actor?.nickname} quer{' '}
-            <span className="text-primary">{ACTION_LABELS[pending.action]}</span>
-            {target ? ` em ${target.nickname}` : ''}!
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => onResponse('aceitar')}
-              className="bg-muted hover:bg-muted/70 border border-border text-foreground font-heading text-base py-2 px-4 rounded"
-            >
-              ACEITAR
-            </button>
-            <button
-              onClick={() => onResponse('contestar')}
-              className="bg-destructive/20 hover:bg-destructive/30 border border-destructive text-destructive font-heading text-base py-2 px-4 rounded"
-            >
-              CONTESTAR
-            </button>
-            {blockOptions.map((char) => (
-              <button
-                key={char}
-                onClick={() => onResponse('bloquear', char)}
-                className="bg-primary/10 hover:bg-primary/20 border border-primary text-primary font-heading text-base py-2 px-4 rounded"
-              >
-                BLOQUEAR ({CHARACTER_LABELS[char]})
-              </button>
-            ))}
+        <div className="bg-muted/20 border border-border rounded-xl px-4 py-3 flex items-center gap-3">
+          <span className="text-lg">{actionIcon}</span>
+          <div>
+            <p className="font-sans text-sm text-foreground font-medium">{actionLabel}</p>
+            <p className="font-sans text-xs text-muted-foreground">
+              Aguardando {waiting} jogador{waiting !== 1 ? 'es' : ''}...
+            </p>
           </div>
         </div>
       )
     }
 
-    if (alreadyResponded || (myResponse !== null && myResponse !== undefined)) {
+    // Ainda nao respondi
+    if (!alreadyResponded && myResponse === null) {
       return (
-        <div className="bg-card border border-border rounded-lg p-4">
-          <p className="font-sans text-sm text-muted-foreground">
-            Você respondeu. Aguardando os demais...
-          </p>
+        <div className="bg-card border-2 border-accent rounded-xl p-4 flex flex-col gap-3">
+          <div>
+            <p className="font-heading text-xl text-accent leading-none">
+              {actionIcon} {actor?.nickname} quer {actionLabel}!
+            </p>
+            {target && (
+              <p className="font-sans text-xs text-muted-foreground mt-1">
+                Alvo: <span className="text-foreground font-semibold">{target.nickname}</span>
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => onResponse('aceitar')}
+              className="flex-1 bg-muted hover:bg-muted/70 border border-border text-foreground font-heading text-base py-2.5 rounded-lg transition-all active:scale-[0.98]"
+            >
+              ACEITAR
+            </button>
+            <button
+              onClick={() => onResponse('contestar')}
+              className="flex-1 bg-destructive/10 hover:bg-destructive/20 border border-destructive text-destructive font-heading text-base py-2.5 rounded-lg transition-all active:scale-[0.98]"
+            >
+              CONTESTAR
+            </button>
+          </div>
+
+          {blockOptions.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {blockOptions.map((char) => (
+                <button
+                  key={char}
+                  onClick={() => onResponse('bloquear', char)}
+                  className="flex-1 bg-primary/10 hover:bg-primary/20 border border-primary text-primary font-heading text-sm py-2.5 px-3 rounded-lg transition-all active:scale-[0.98]"
+                >
+                  BLOQUEAR com {CHARACTER_LABELS[char]}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )
     }
+
+    // Ja respondi
+    return (
+      <div className="bg-muted/20 border border-border rounded-xl px-4 py-3 flex items-center gap-2">
+        <span className="size-2 rounded-full bg-muted-foreground animate-pulse shrink-0" />
+        <p className="font-sans text-sm text-muted-foreground">Voce respondeu. Aguardando os demais...</p>
+      </div>
+    )
   }
 
   return null

@@ -20,12 +20,12 @@ interface CharacterCardProps {
 }
 
 export function CharacterCard({ character, revealed, hidden, small, onClick, selected, dimmed }: CharacterCardProps) {
-  const size = small ? 'w-14 h-20' : 'w-20 h-28 md:w-24 md:h-32'
+  const size = small ? 'w-[72px] h-[104px]' : 'w-32 h-48 md:w-36 md:h-52'
 
   if (hidden) {
     return (
       <div className={`${size} rounded-lg border-2 border-border bg-muted flex items-center justify-center ${dimmed ? 'opacity-30' : ''}`}>
-        <span className="font-heading text-4xl text-muted-foreground">?</span>
+        <span className="font-heading text-5xl text-muted-foreground">?</span>
       </div>
     )
   }
@@ -49,14 +49,14 @@ export function CharacterCard({ character, revealed, hidden, small, onClick, sel
       />
       {revealed && (
         <div className="absolute inset-0 bg-background/60 flex items-end justify-center pb-1">
-          <span className="font-sans text-[10px] text-destructive font-bold uppercase tracking-wider">
+          <span className="font-sans text-xs text-destructive font-bold uppercase tracking-wider">
             Revelada
           </span>
         </div>
       )}
       {!revealed && !hidden && (
         <div className="absolute bottom-0 inset-x-0 bg-background/70 py-0.5">
-          <p className="font-heading text-[11px] text-center text-foreground leading-none">
+          <p className="font-heading text-[20px] text-center text-foreground leading-none">
             {CHARACTER_LABELS[character]}
           </p>
         </div>

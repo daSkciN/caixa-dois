@@ -28,7 +28,7 @@ export default function SalaPage({ params }: SalaPageProps) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="h-screen bg-background flex items-center justify-center overflow-hidden">
         <div className="flex flex-col items-center gap-4">
           <div className="size-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
           <p className="font-heading text-2xl text-muted-foreground tracking-widest">CARREGANDO...</p>

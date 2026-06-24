@@ -1,85 +1,108 @@
 import type { ActionType, Player, GameState } from '@/lib/game/types'
 
-interface ActionBarProps {
+interface ActionDef {
+  id: ActionType
+  label: string
+  shortDesc: string
+  icon: string
+  cost?: number
+  needsTarget?: boolean
+  color: 'neutral' | 'power' | 'danger'
+}
+
+const ACTIONS: ActionDef[] = [
+  { id: 'renda',      label: 'Renda',         icon: '💵', shortDesc: '+1 moeda',                  color: 'neutral' },
+  { id: 'ajuda',      label: 'Ajuda Externa', icon: '🏦', shortDesc: '+2 moedas',                 color: 'neutral' },
+  { id: 'taxar',      label: 'Taxar',         icon: '🎩', shortDesc: '+3 moedas (Chefão)',         color: 'power'   },
+  { id: 'roubar',     label: 'Roubar',        icon: '🔫', shortDesc: 'Rouba 2 moedas (Policial)', needsTarget: true, color: 'power' },
+  { id: 'trocar',     label: 'Trocar',        icon: '🃏', shortDesc: 'Novas cartas (Laranja)',     color: 'power'   },
+  { id: 'assassinar', label: 'Assassinar',    icon: '🗡️', shortDesc: 'Elimina influência',        needsTarget: true, cost: 3, color: 'danger' },
+  { id: 'golpe',      label: 'GOLPE',         icon: '💣', shortDesc: 'Elimina influência',        needsTarget: true, cost: 7, color: 'danger' },
+]
+
+const COLOR_CLASSES = {
+  neutral: {
+    base: 'border-border bg-muted/30 hover:bg-muted hover:border-muted-foreground/50 text-foreground',
+    label: 'text-foreground',
+  },
+  power: {
+    base: 'border-border bg-muted/30 hover:bg-primary/10 hover:border-primary text-foreground',
+    label: 'text-foreground',
+  },
+  danger: {
+    base: 'border-destructive/40 bg-destructive/5 hover:bg-destructive/15 hover:border-destructive text-foreground',
+    label: 'text-destructive',
+  },
+}
+
+export function ActionBar({ myPlayer, state, onAction, targetId, setTargetId }: {
   myPlayer: Player
   state: GameState
   onAction: (action: ActionType, targetId?: string) => void
   targetId: string | null
   setTargetId: (id: string | null) => void
-}
-
-const ACTIONS: { id: ActionType; label: string; cost?: number; needsTarget?: boolean; description: string }[] = [
-  { id: 'renda', label: 'Renda', description: '+1 moeda. Incontestável.' },
-  { id: 'ajuda', label: 'Ajuda Externa', description: '+2 moedas. Bloqueável pelo Chefão.' },
-  { id: 'golpe', label: 'GOLPE', cost: 7, needsTarget: true, description: '7 moedas. Elimina influência. Incontestável.' },
-  { id: 'taxar', label: 'Taxar', cost: 0, description: '+3 moedas. Requer Chefão (blefável).' },
-  { id: 'assassinar', label: 'Assassinar', cost: 3, needsTarget: true, description: '3 moedas. Elimina influência. Requer Matador.' },
-  { id: 'roubar', label: 'Roubar', needsTarget: true, description: 'Rouba 2 moedas. Requer Policial.' },
-  { id: 'trocar', label: 'Trocar Cartas', description: 'Troca influências. Requer Laranja.' },
-]
-
-export function ActionBar({ myPlayer, state, onAction, targetId, setTargetId }: ActionBarProps) {
+}) {
   const mustGolpe = myPlayer.coins >= 10
 
-  function canAfford(action: typeof ACTIONS[0]): boolean {
-    if (action.cost === undefined) return true
-    return myPlayer.coins >= (action.cost ?? 0)
+  function canAfford(a: ActionDef): boolean {
+    return (a.cost ?? 0) <= myPlayer.coins
   }
 
-  function handleClick(action: typeof ACTIONS[0]) {
-    if (!canAfford(action)) return
-    if (mustGolpe && action.id !== 'golpe') return
-
-    if (action.needsTarget && !targetId) {
-      // Avisar para selecionar alvo
-      return
-    }
-    onAction(action.id, action.needsTarget ? (targetId ?? undefined) : undefined)
+  function handleClick(a: ActionDef) {
+    if (!canAfford(a)) return
+    if (mustGolpe && a.id !== 'golpe') return
+    if (a.needsTarget && !targetId) return
+    onAction(a.id, a.needsTarget ? (targetId ?? undefined) : undefined)
     setTargetId(null)
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       {mustGolpe && (
-        <p className="font-sans text-sm text-destructive bg-destructive/10 border border-destructive/30 rounded px-3 py-2">
-          Com 10+ moedas, você DEVE dar um Golpe!
-        </p>
+        <div className="bg-destructive/10 border border-destructive/40 rounded-lg px-3 py-2">
+          <p className="font-sans text-xs text-destructive">Com 10+ moedas, voce DEVE dar um Golpe!</p>
+        </div>
       )}
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
-        {ACTIONS.map((action) => {
-          const disabled = !canAfford(action) || (mustGolpe && action.id !== 'golpe')
-          const needsTarget = action.needsTarget && !targetId
-          const isGolpe = action.id === 'golpe'
+      {targetId && (
+        <div className="bg-primary/10 border border-primary/30 rounded-lg px-3 py-2 flex items-center justify-between">
+          <p className="font-sans text-xs text-primary">
+            Alvo selecionado: <span className="font-semibold">
+              {state.players.find((p) => p.id === targetId)?.nickname}
+            </span>
+          </p>
+          <button onClick={() => setTargetId(null)} className="font-sans text-xs text-muted-foreground hover:text-foreground">
+            cancelar
+          </button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-3">
+        {ACTIONS.map((a) => {
+          const disabled = !canAfford(a) || (mustGolpe && a.id !== 'golpe')
+          const needsTargetFirst = a.needsTarget && !targetId
+          const colors = COLOR_CLASSES[a.color]
 
           return (
             <button
-              key={action.id}
-              onClick={() => handleClick(action)}
+              key={a.id}
+              onClick={() => handleClick(a)}
               disabled={disabled}
-              title={action.description}
-              className={`relative flex flex-col items-start px-3 py-2 rounded border transition-all text-left group
-                ${isGolpe
-                  ? 'border-destructive bg-destructive/10 hover:bg-destructive/20 text-destructive'
-                  : 'border-border bg-muted/30 hover:bg-muted hover:border-primary text-foreground'
-                }
-                ${disabled ? 'opacity-30 cursor-not-allowed hover:bg-transparent hover:border-border' : 'cursor-pointer'}
-                ${needsTarget ? 'border-dashed border-accent' : ''}
+              className={`relative flex items-center gap-4 px-4 py-4 rounded-x1 border transition-all text-left min-h-[88px]
+                ${colors.base}
+                ${disabled ? 'opacity-30 cursor-not-allowed !hover:bg-transparent !hover:border-border' : 'cursor-pointer'}
+                ${needsTargetFirst && !disabled ? 'border-dashed opacity-60' : ''}
+                ${a.id === 'golpe' ? 'col-span-2' : ''}
               `}
             >
-              <span className={`font-heading text-base leading-none ${isGolpe ? 'text-destructive' : ''}`}>
-                {action.label}
-              </span>
-              {action.cost !== undefined && action.cost > 0 && (
-                <span className="font-sans text-xs text-muted-foreground mt-0.5">{action.cost} moedas</span>
-              )}
-              {needsTarget && (
-                <span className="font-sans text-[10px] text-accent mt-0.5">Selecione um alvo ↑</span>
-              )}
-              {/* Tooltip */}
-              <span className="absolute -top-8 left-0 bg-popover border border-border text-popover-foreground text-xs rounded px-2 py-1 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 font-sans">
-                {action.description}
-              </span>
+              <span className="text-2xl shrink-0 leading-none">{a.icon}</span>
+              <div className="flex-1 min-w-0">
+                <p className={`font-heading text-lg md:text-xl leading-none ${colors.label}`}>{a.label}</p>
+                <p className="font-sans text-xs md:text-sm text-muted-foreground leading-none mt-1 truncate">
+                  {needsTargetFirst && !disabled ? 'Selecione um alvo primeiro' : a.shortDesc}
+                  {a.cost ? ` · ${a.cost} moedas` : ''}
+                </p>
+              </div>
             </button>
           )
         })}

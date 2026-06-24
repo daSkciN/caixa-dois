@@ -15,55 +15,72 @@ export function PlayerPanel({ player, isMe, isCurrentTurn, isTarget, selectAsTar
   return (
     <div
       onClick={selectAsTarget}
-      className={`rounded-lg border p-3 flex flex-col gap-2 transition-all
+      role={selectAsTarget ? 'button' : undefined}
+      tabIndex={selectAsTarget ? 0 : undefined}
+      onKeyDown={(e) => { if (selectAsTarget && (e.key === 'Enter' || e.key === ' ')) selectAsTarget() }}
+      aria-pressed={isTarget}
+      className={`rounded-xl border p-4 flex flex-col gap-2 transition-all select-none
         ${dead ? 'opacity-40 border-muted' : 'border-border'}
-        ${isCurrentTurn && !dead ? 'border-primary bg-primary/5' : ''}
+        ${isCurrentTurn && !dead ? 'border-primary bg-primary/5 shadow-[0_0_12px_rgba(var(--primary-rgb),0.15)]' : ''}
         ${isTarget ? 'border-destructive bg-destructive/10 ring-1 ring-destructive' : ''}
-        ${selectAsTarget && !dead ? 'cursor-pointer hover:border-primary/70' : ''}
-        ${isMe ? 'bg-muted/30' : ''}
+        ${selectAsTarget && !dead ? 'cursor-pointer hover:border-primary/70 active:scale-[0.98]' : ''}
+        ${isMe ? 'bg-card' : 'bg-muted/10'}
       `}
     >
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+      {/* Nome + moedas */}
+      <div className="flex items-center justify-between gap-1">
+        <div className="flex items-center gap-1.5 min-w-0">
           {isCurrentTurn && !dead && (
-            <span className="size-2 rounded-full bg-primary shrink-0 animate-pulse" />
+            <span className="size-1.5 rounded-full bg-primary shrink-0 animate-pulse" />
           )}
-          <span className={`font-heading text-base leading-none truncate ${isMe ? 'text-primary' : 'text-foreground'}`}>
+          {isTarget && (
+            <span className="size-1.5 rounded-full bg-destructive shrink-0" />
+          )}
+          <span className={`font-heading text-lg leading-none truncate ${isMe ? 'text-primary' : 'text-foreground'}`}>
             {player.nickname}
-            {isMe && <span className="text-muted-foreground font-sans text-xs ml-1">(você)</span>}
           </span>
         </div>
-        {/* Moedas */}
-        <div className="flex items-center gap-1 shrink-0">
-          <span className="font-sans text-xs text-muted-foreground">💰</span>
+        <div className="flex items-center gap-0.5 shrink-0 bg-muted rounded-full px-1.5 py-0.5">
+          <span className="font-sans text-[12px]">💰</span>
           <span className="font-heading text-lg text-accent leading-none">{player.coins}</span>
         </div>
       </div>
 
       {/* Cartas */}
-      <div className="flex gap-2">
+      <div className="flex gap-1.5">
         {player.cards.map((card, i) => {
-          const isHidden = !isMe && !card.revealed && (card as { hidden?: boolean }).hidden
+          const hidden = !isMe && !card.revealed && (card as { hidden?: boolean }).hidden
           return (
             <CharacterCard
               key={i}
               character={card.character}
               revealed={card.revealed}
-              hidden={isHidden}
+              hidden={hidden}
               small
               dimmed={dead}
             />
           )
         })}
-        {/* Preenche até 2 slots */}
         {player.cards.length < 2 && (
-          <div className="w-14 h-20 rounded-lg border border-dashed border-border" />
+          <div className="w-12 h-[68px] rounded-lg border border-dashed border-border opacity-30" />
         )}
       </div>
 
+      {/* Status */}
       {dead && (
-        <p className="font-heading text-xs text-destructive tracking-wider text-center">ELIMINADO</p>
+        <p className="font-heading text-[14px] text-destructive tracking-widest text-center leading-none">
+          ELIMINADO
+        </p>
+      )}
+      {isTarget && !dead && (
+        <p className="font-sans text-[14px] text-destructive text-center leading-none font-semibold">
+          Alvo selecionado
+        </p>
+      )}
+      {selectAsTarget && !dead && !isTarget && (
+        <p className="font-sans text-[14px] text-muted-foreground/60 text-center leading-none">
+          clique para mirar
+        </p>
       )}
     </div>
   )
